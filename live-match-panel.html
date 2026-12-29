@@ -61,6 +61,7 @@
     <span>⚔️ War: belum dimulai</span><span>Hero hidup: 5 vs 5</span>
   </div>
   <div class="lmStats" id="lmHeroStats"></div>
+  <div class="lmHint" style="text-align:center">Arena aktif: <b id="lmMapLabel">Hutan Arena</b></div>
   <div class="lmArena"><canvas id="lmCanvas" width="960" height="520"></canvas></div>
   <div class="lmControls">
     <button onclick="lmPause()" id="lmPauseBtn">⏸ Jeda</button>
@@ -68,6 +69,11 @@
     <button onclick="lmSpeed(2)">2×</button><button onclick="lmSpeed(4)">4×</button>
     <button onclick="lmStart()">↻ Ulangi</button>
     <button onclick="lmSoundToggle()" id="lmSoundBtn">🔊 Suara ON</button>
+    <span style="font-size:11px;color:#c8e8ff">MAP:</span>
+    <button onclick="lmMapTheme('classic')">Hutan</button>
+    <button onclick="lmMapTheme('desert')">Gurun</button>
+    <button onclick="lmMapTheme('frost')">Salju</button>
+    <button onclick="lmMapTheme('volcanic')">Vulkanik</button>
   </div>
   <div class="lmLog" id="lmLog">Pilih hero untuk memulai pertandingan.</div>
 </div>
@@ -89,6 +95,23 @@
  ['grass','jungle','dirt','stone','riverbed','sand','crystal','blue_base','red_base'].forEach(name=>{
   const img=new Image();img.src='game-assets/textures/'+name+'.png';terrainTextures[name]=img;
  });
+ const defaultTerrainTextures={...terrainTextures};
+ const mapThemeLabels={classic:'Hutan',desert:'Gurun',frost:'Salju',volcanic:'Vulkanik'};
+ function lmMapTheme(name){
+  const mapFiles={desert:{grass:'ground',jungle:'foliage',dirt:'path',riverbed:'water',crystal:'accent'},
+   frost:{grass:'ground',jungle:'foliage',dirt:'path',riverbed:'water',crystal:'accent'},
+   volcanic:{grass:'ground',jungle:'foliage',dirt:'path',riverbed:'water',crystal:'accent'}};
+  if(name==='classic'){
+   Object.assign(terrainTextures,defaultTerrainTextures);
+  }else if(mapFiles[name]){
+   Object.assign(terrainTextures,defaultTerrainTextures);
+   Object.entries(mapFiles[name]).forEach(([slot,file])=>{
+    const img=new Image();img.src='game-assets/maps/'+name+'/'+file+'.png';terrainTextures[slot]=img;
+   });
+  }else return;
+  $('lmMapLabel').textContent=mapThemeLabels[name]+' Arena';
+  draw();
+ }
  const heroAtlases={};
  ['warrior','marksman','mage','assassin','tank'].forEach(name=>{
   const img=new Image();img.src='game-assets/'+name+'_sprites.png';heroAtlases[name]=img;
@@ -346,7 +369,7 @@
   if($('lmPanel').style.display==='block'){if(!last)last=t;const dt=Math.min((t-last)/1000,.05);last=t;if(running&&heroes.length){update(dt*speed);updateHud();}draw();}
   requestAnimationFrame(loop);
  }
- window.lmOpen=lmOpen;window.lmClose=lmClose;window.lmPause=lmPause;window.lmSpeed=lmSpeed;window.lmStart=lmStart;window.lmConfirmPick=lmConfirmPick;window.lmSoundToggle=lmSoundToggle;
+ window.lmOpen=lmOpen;window.lmClose=lmClose;window.lmPause=lmPause;window.lmSpeed=lmSpeed;window.lmStart=lmStart;window.lmConfirmPick=lmConfirmPick;window.lmSoundToggle=lmSoundToggle;window.lmMapTheme=lmMapTheme;
  drawDraft();
 })();
 </script>
