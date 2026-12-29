@@ -205,7 +205,37 @@ jobs:
                       draw.line((ox+181,oy+86,ox+151,oy+170), fill=accent+(255,), width=8)
               atlas.save(root.parent / (role + "_sprites.png"), format="PNG", optimize=True)
               print(f"Generated 4x4 {role} animation atlas: 1024x1024")
-          print("Generated nine terrain textures and five animated hero sprite atlases.")
+
+          # Three complete alternate arenas, each with five unique high-resolution materials.
+          maps = {
+              "desert": {
+                  "ground": ((117,79,38),(224,184,105)), "foliage": ((54,77,38),(142,133,67)),
+                  "path": ((105,73,46),(187,137,83)), "water": ((24,75,91),(85,164,169)),
+                  "accent": ((93,65,42),(204,163,101)),
+              },
+              "frost": {
+                  "ground": ((55,83,111),(177,207,224)), "foliage": ((35,72,79),(105,151,155)),
+                  "path": ((82,101,122),(190,204,214)), "water": ((17,65,111),(91,174,218)),
+                  "accent": ((81,117,163),(194,224,250)),
+              },
+              "volcanic": {
+                  "ground": ((48,37,37),(124,73,55)), "foliage": ((37,48,37),(95,103,57)),
+                  "path": ((57,51,50),(139,111,91)), "water": ((69,20,12),(226,77,21)),
+                  "accent": ((75,37,40),(194,99,65)),
+              },
+          }
+          for map_index, (map_name, materials) in enumerate(maps.items()):
+              map_dir = root.parent / "maps" / map_name
+              map_dir.mkdir(parents=True, exist_ok=True)
+              for material_index, (material, (lo, hi)) in enumerate(materials.items()):
+                  seed = map_index*17 + material_index*5
+                  broad = Image.effect_noise((size,size), 45+seed).filter(ImageFilter.GaussianBlur(2.1))
+                  fine = Image.effect_noise((size,size), 31+seed)
+                  detail = ImageChops.blend(broad, fine, 0.32)
+                  texture = ImageOps.colorize(detail, black=lo, white=hi).convert("RGB")
+                  texture.save(map_dir / (material + ".png"), format="PNG", optimize=False)
+                  print(f"Generated {map_name}/{material}: {size}x{size}")
+          print("Generated original terrain, hero animation atlases, and three alternate high-definition arenas.")
           PY
 
       - name: Fix Java and Kotlin target
