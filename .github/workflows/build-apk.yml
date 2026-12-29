@@ -89,6 +89,44 @@ jobs:
           print("Live Match 2D berhasil ditambahkan!")
           PY
 
+      - name: Add main menu music
+        run: |
+          python3 - "$PROJECT_DIR" <<'PY'
+          import pathlib, sys
+          page = pathlib.Path(sys.argv[1]) / "app/src/main/assets/index.html"
+          html = page.read_text()
+          if "esMusicToggle" not in html:
+              music = r"""
+          <button id="esMusicToggle" type="button" style="position:fixed;right:14px;top:14px;z-index:9997;border:0;border-radius:12px;padding:10px 13px;background:#132b48;color:#fff;font-weight:700">♫ Musik: OFF</button>
+          <script>
+          (() => {
+            const button=document.getElementById('esMusicToggle');
+            let audio=null,timer=null,step=0,playing=false;
+            const notes=[261.63,329.63,392,329.63,293.66,349.23,440,349.23,261.63,329.63,392,493.88,440,392,349.23,329.63];
+            function note(){
+              if(!audio||!playing)return;
+              const o=audio.createOscillator(),g=audio.createGain();
+              o.type='sine';o.frequency.value=notes[step++%notes.length];
+              g.gain.setValueAtTime(.0001,audio.currentTime);
+              g.gain.exponentialRampToValueAtTime(.035,audio.currentTime+.04);
+              g.gain.exponentialRampToValueAtTime(.0001,audio.currentTime+.34);
+              o.connect(g);g.connect(audio.destination);o.start();o.stop(audio.currentTime+.36);
+            }
+            button.addEventListener('click',async()=>{
+              if(!audio)audio=new(window.AudioContext||window.webkitAudioContext)();
+              if(audio.state==='suspended')await audio.resume();
+              playing=!playing;
+              if(playing){note();timer=setInterval(note,380);button.textContent='♫ Musik: ON';}
+              else{clearInterval(timer);timer=null;button.textContent='♫ Musik: OFF';}
+            });
+          })();
+          </script>
+          """
+              html=html.replace("</body>",music+"\n</body>",1)
+              page.write_text(html)
+          print("Kontrol musik menu utama ditambahkan.")
+          PY
+
       - name: Fix Java and Kotlin target
         run: |
           python3 - "$PROJECT_DIR" <<'PY'
