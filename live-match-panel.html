@@ -14,6 +14,12 @@
 #lmPanel .lmLog{background:#101f30;padding:9px;border-radius:9px;height:100px;overflow:auto;font-size:12px;margin-top:8px}
 #lmPanel .lmPick{display:grid;grid-template-columns:repeat(5,minmax(54px,1fr));gap:5px;margin:8px 0}
 #lmPanel .lmHero{background:#1c3048;border:1px solid #45617e;border-radius:8px;padding:7px 3px;text-align:center;font-size:11px}
+#lmPanel .lmHero{background:#1c3048;border:1px solid #45617e;border-radius:10px;padding:7px 3px;text-align:center;font-size:11px;min-height:100px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
+#lmPanel .lmPortrait{width:48px;height:48px;display:block;filter:drop-shadow(0 3px 3px #071321)}
+#lmPanel .lmHeroName{font-weight:800;line-height:1.1}
+#lmPanel .lmRoleTag{font-size:9px;color:#c8e8ff;background:#203d59;border-radius:10px;padding:2px 6px}
+#lmPanel .lmIconLabel{display:inline-flex;align-items:center;gap:5px}
+#lmPanel .lmIconLabel svg{width:19px;height:19px;vertical-align:middle}
 #lmPanel .lmHero.selected{outline:2px solid #47d5ff;background:#17496a}
 #lmPanel .lmHero small{display:block;color:#b8d8ef}
 #lmPanel .lmHint{font-size:12px;color:#b6c8d9}
@@ -30,7 +36,7 @@
 <button id="lmLauncher" onclick="lmOpen()">🎮 LIVE MATCH</button>
 <div id="lmPanel">
   <button class="lmClose" onclick="lmClose()">TUTUP ✕</button>
-  <h2>⚔️ LIVE MATCH 5V5</h2>
+  <h2 class="lmIconLabel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14 4l6 6-9 9-6-6z"/><path d="M5 19l-2 2m8-17l2-2m5 9l4 4"/></svg> LIVE MATCH 5V5</h2>
   <p class="lmHint">Pilih lima hero untuk Garuda Gaming, lalu mulai simulasi pertandingan.</p>
   <div class="lmBar">
     <b>🔵 BIRU: <span id="lmBlue">0</span></b>
@@ -89,11 +95,22 @@
   }catch(e){}
  }
  function log(s){$('lmLog').innerHTML=s+'<br>'+ $('lmLog').innerHTML;}
+ function heroPortrait(i){
+  const colors=['#3ba6e8','#d78b42','#a477e8','#43b987','#7f9db8','#d65b78','#e0b84f','#6d83db','#b16fdb','#55a9a2','#d66d39','#ba79b9','#67a8d4','#8991a5','#c48d55'];
+  const c=colors[i%colors.length],accent=['#d8f4ff','#ffe0b5','#f0ddff','#caffdf','#e1efff'][i%5];
+  const crest=i%3===0?'<path d="M22 20L30 5L38 20" fill="'+c+'" stroke="'+accent+'" stroke-width="2"/>':
+   i%3===1?'<path d="M19 20Q30 2 41 20L37 25H23Z" fill="'+c+'" stroke="'+accent+'" stroke-width="2"/>':
+   '<path d="M20 20L24 7L30 14L36 7L40 20Z" fill="'+c+'" stroke="'+accent+'" stroke-width="2"/>';
+  return '<svg class="lmPortrait" viewBox="0 0 60 60" role="img" aria-label="Potret hero '+roster[i][0]+'" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="p'+i+'" x1="0" y1="0" x2="1" y2="1"><stop stop-color="'+c+'"/><stop offset="1" stop-color="#14283e"/></linearGradient></defs><circle cx="30" cy="30" r="28" fill="url(#p'+i+')" stroke="'+accent+'" stroke-width="2"/><path d="M10 53Q13 37 30 37Q47 37 50 53" fill="'+accent+'" opacity=".9"/><path d="M18 27Q17 13 30 13Q43 13 42 27L39 37H21Z" fill="#172438" stroke="'+accent+'" stroke-width="2"/>'+crest+'<path d="M22 27Q30 32 38 27" fill="none" stroke="'+accent+'" stroke-width="2"/><circle cx="24" cy="27" r="2" fill="'+accent+'"/><circle cx="36" cy="27" r="2" fill="'+accent+'"/><path d="M25 43L30 48L35 43" fill="none" stroke="'+c+'" stroke-width="3"/></svg>';
+ }
+ function roleSymbol(role){
+  return ({EXP:'⚔',GOLD:'🏹',MID:'✦',JUNGLE:'🐾',ROAM:'🛡'})[role]||'★';
+ }
  function drawDraft(){
   $('lmHeroPick').innerHTML='';
   roster.forEach((h,i)=>{
    const b=document.createElement('button');b.className='lmHero'+(chosen.includes(i)?' selected':'');
-   b.innerHTML='<b>'+h[0]+'</b><small>'+h[1]+'</small>';
+   b.innerHTML=heroPortrait(i)+'<span class="lmHeroName">'+h[0]+'</span><span class="lmRoleTag">'+roleSymbol(h[1])+' '+h[1]+'</span>';
    b.onclick=()=>{if(chosen.includes(i))chosen=chosen.filter(x=>x!==i);else if(chosen.length<5)chosen.push(i);drawDraft();};
    $('lmHeroPick').appendChild(b);
   });
