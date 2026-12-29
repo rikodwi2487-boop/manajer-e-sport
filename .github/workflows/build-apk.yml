@@ -224,17 +224,18 @@ jobs:
                   "accent": ((75,37,40),(194,99,65)),
               },
           }
+          map_size = 1728
           for map_index, (map_name, materials) in enumerate(maps.items()):
               map_dir = root.parent / "maps" / map_name
               map_dir.mkdir(parents=True, exist_ok=True)
               for material_index, (material, (lo, hi)) in enumerate(materials.items()):
                   seed = map_index*17 + material_index*5
-                  broad = Image.effect_noise((size,size), 45+seed).filter(ImageFilter.GaussianBlur(2.1))
-                  fine = Image.effect_noise((size,size), 31+seed)
+                  broad = Image.effect_noise((map_size,map_size), 45+seed).filter(ImageFilter.GaussianBlur(2.1))
+                  fine = Image.effect_noise((map_size,map_size), 31+seed)
                   detail = ImageChops.blend(broad, fine, 0.32)
                   texture = ImageOps.colorize(detail, black=lo, white=hi).convert("RGB")
                   texture.save(map_dir / (material + ".png"), format="PNG", optimize=False)
-                  print(f"Generated {map_name}/{material}: {size}x{size}")
+                  print(f"Generated {map_name}/{material}: {map_size}x{map_size}")
           print("Generated original terrain, hero animation atlases, and three alternate high-definition arenas.")
           PY
 
