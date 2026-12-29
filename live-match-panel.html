@@ -210,11 +210,13 @@
    [790,120,110,65],[650,70,78,42],[770,405,110,72],[610,465,90,38]].forEach((p,i)=>{
     ctx.fillStyle=i%2?'#123526':'#1b4932';ctx.beginPath();ctx.ellipse(p[0],p[1],p[2],p[3],-.2,0,Math.PI*2);ctx.fill();
   });
+  textureFill('riverbed',420,0,120,520,.18);
   // River winding through the center
   ctx.save();ctx.lineCap='round';ctx.lineJoin='round';
   ctx.strokeStyle='#102f3d';ctx.lineWidth=60;ctx.beginPath();ctx.moveTo(480,-20);ctx.bezierCurveTo(395,90,555,150,480,260);ctx.bezierCurveTo(405,360,560,420,480,540);ctx.stroke();
   ctx.strokeStyle='#28728a';ctx.lineWidth=48;ctx.beginPath();ctx.moveTo(480,-20);ctx.bezierCurveTo(395,90,555,150,480,260);ctx.bezierCurveTo(405,360,560,420,480,540);ctx.stroke();
   ctx.strokeStyle='rgba(142,220,224,.32)';ctx.lineWidth=3;ctx.setLineDash([12,13]);ctx.beginPath();ctx.moveTo(480,-20);ctx.bezierCurveTo(395,90,555,150,480,260);ctx.bezierCurveTo(405,360,560,420,480,540);ctx.stroke();ctx.setLineDash([]);
+  textureFill('dirt',35,45,890,430,.10);
   // Three paved lanes with dark borders, stone surface and lane markings
   const lanes=[[35,55,925,465],[35,465,925,55],[35,260,925,260]];
   lanes.forEach((p,i)=>{
@@ -256,6 +258,7 @@
   }
   [[265,170],[330,330],[620,170],[695,330],[115,260],[845,260],[445,115],[515,405]].forEach(p=>rock(p[0],p[1]));
   function camp(x,y,label){
+   textureFill('sand',x-25,y-18,50,36,.35);
    ctx.fillStyle='rgba(9,25,19,.75)';ctx.beginPath();ctx.ellipse(x,y,27,19,0,0,Math.PI*2);ctx.fill();
    ctx.strokeStyle='#79916d';ctx.lineWidth=2;ctx.stroke();
    ctx.fillStyle='#c6a66d';ctx.beginPath();ctx.arc(x,y-2,8,0,Math.PI*2);ctx.fill();
@@ -268,6 +271,7 @@
   ctx.fillStyle='#fff';ctx.font='bold 9px Arial';ctx.textAlign='center';ctx.fillText('N',33,10);
   // Objective pits
   function pit(x,y,label,active,hp,color){
+   textureFill('crystal',x-30,y-30,60,60,.20);
    ctx.fillStyle='#132a28';ctx.beginPath();ctx.arc(x,y,37,0,Math.PI*2);ctx.fill();
    ctx.strokeStyle=active?color:'#77917c';ctx.lineWidth=4;ctx.beginPath();ctx.arc(x,y,31,0,Math.PI*2);ctx.stroke();
    ctx.fillStyle=active?color:'#a6b5a7';ctx.beginPath();ctx.arc(x,y,active?17:11,0,Math.PI*2);ctx.fill();
@@ -288,9 +292,11 @@
   tower(65,260,true);tower(895,260,false);
   // Main base platforms and glowing cores
   ctx.fillStyle='#102b43';ctx.beginPath();ctx.roundRect(12,210,62,100,13);ctx.fill();
+  textureFill('blue_base',12,210,62,100,.35);
   ctx.strokeStyle='#54caff';ctx.lineWidth=3;ctx.stroke();
   ctx.fillStyle='#42aaff';ctx.beginPath();ctx.arc(43,260,18,0,Math.PI*2);ctx.fill();
   ctx.fillStyle='#4a202b';ctx.beginPath();ctx.roundRect(886,210,62,100,13);ctx.fill();
+  textureFill('red_base',886,210,62,100,.35);
   ctx.strokeStyle='#ff737d';ctx.lineWidth=3;ctx.stroke();
   ctx.fillStyle='#ff6262';ctx.beginPath();ctx.arc(917,260,18,0,Math.PI*2);ctx.fill();
   // Team hero units with role markers and health bars
