@@ -1,0 +1,243 @@
+
+<style>
+#lmLauncher {
+  position:fixed;right:15px;bottom:18px;z-index:9998;
+  background:#087cf0;color:white;border:0;border-radius:14px;
+  padding:14px 18px;font-weight:bold;box-shadow:0 4px 18px #0008;
+}
+#lmPanel {
+  display:none;position:fixed;inset:0;z-index:9999;
+  background:#071321;color:white;overflow:auto;padding:14px;
+  font-family:Arial,sans-serif;
+}
+#lmPanel * {box-sizing:border-box}
+#lmPanel button {
+  border:0;border-radius:9px;padding:10px 13px;
+  background:#176bd1;color:white;font-weight:bold;margin:3px;
+}
+#lmPanel .lmClose {background:#a83242;float:right}
+#lmCanvas {
+  display:block;width:100%;max-width:900px;margin:12px auto;
+  background:#183c32;border:2px solid #4b9b78;border-radius:12px;
+}
+#lmStats {
+  display:flex;justify-content:space-around;gap:8px;
+  flex-wrap:wrap;background:#14263b;padding:12px;border-radius:10px;
+}
+#lmLog {
+  background:#101f30;padding:10px;border-radius:10px;
+  height:115px;overflow:auto;font-size:13px;margin-top:10px;
+}
+#lmPanel h2 {color:#65c7ff}
+</style>
+
+<button id="lmLauncher" onclick="lmOpen()">🎮 LIVE MATCH</button>
+
+<div id="lmPanel">
+  <button class="lmClose" onclick="lmClose()">TUTUP ✕</button>
+  <h2>⚔️ LIVE MATCH 2D</h2>
+  <p>Pertandingan simulasi otomatis 5 lawan 5.</p>
+
+  <div id="lmStats">
+    <b>BIRU: <span id="lmBlue">0</span> Kill</b>
+    <b id="lmTimer">00:00</b>
+    <b>MERAH: <span id="lmRed">0</span> Kill</b>
+  </div>
+
+  <canvas id="lmCanvas" width="900" height="500"></canvas>
+
+  <div style="text-align:center">
+    <button onclick="lmPause()" id="lmPauseBtn">⏸ Jeda</button>
+    <button onclick="lmSpeed(.5)">0.5x</button>
+    <button onclick="lmSpeed(1)">1x</button>
+    <button onclick="lmSpeed(2)">2x</button>
+    <button onclick="lmSpeed(4)">4x</button>
+    <button onclick="lmStart()">🔄 Ulangi</button>
+  </div>
+
+  <div id="lmLog">
+    Pertandingan siap dimulai.
+  </div>
+</div>
+
+<script>
+(function(){
+  const canvas=document.getElementById("lmCanvas");
+  const ctx=canvas.getContext("2d");
+  let heroes=[],blueKills=0,redKills=0;
+  let elapsed=0,speed=1,running=false,last=0,frame=0;
+  const names=["EXP","JUNGLE","MID","GOLD","ROAM"];
+  const W=900,H=500;
+
+  function makeTeam(team){
+    return names.map((role,i)=>({
+      team,role,
+      x:team===0?150+i*12:750-i*12,
+      y:100+i*75,
+      hp:100,max:100,alive:true,
+      attack:13+Math.random()*5,
+      cooldown:Math.random(),
+      respawn:0
+    }));
+  }
+
+  function log(message){
+    const box=document.getElementById("lmLog");
+    box.innerHTML=message+"<br>"+box.innerHTML;
+  }
+
+  function lmStart(){
+    heroes=[...makeTeam(0),...makeTeam(1)];
+    blueKills=0;redKills=0;elapsed=0;
+    running=true;last=0;
+    document.getElementById("lmPauseBtn").textContent="⏸ Jeda";
+    document.getElementById("lmLog").innerHTML="Pertandingan dimulai!<br>";
+    updateStats();
+    draw();
+  }
+
+  function lmOpen(){
+    document.getElementById("lmPanel").style.display="block";
+    if(!heroes.length)lmStart();
+    draw();
+  }
+
+  function lmClose(){
+    document.getElementById("lmPanel").style.display="none";
+  }
+
+  function lmPause(){
+    running=!running;
+    document.getElementById("lmPauseBtn").textContent=
+      running?"⏸ Jeda":"▶ Lanjut";
+  }
+
+  function lmSpeed(value){
+    speed=value;
+  }
+
+  function updateStats(){
+    document.getElementById("lmBlue").textContent=blueKills;
+    document.getElementById("lmRed").textContent=redKills;
+    const m=Math.floor(elapsed/60);
+    const s=Math.floor(elapsed%60);
+    document.getElementById("lmTimer").textContent=
+      String(m).padStart(2,"0")+":"+String(s).padStart(2,"0");
+  }
+
+  function nearest(h){
+    let candidates=heroes.filter(e=>e.team!==h.team&&e.alive);
+    if(!candidates.length)return null;
+    return candidates.reduce((a,b)=>
+      Math.hypot(a.x-h.x,a.y-h.y)<Math.hypot(b.x-h.x,b.y-h.y)?a:b
+    );
+  }
+
+  function update(dt){
+    elapsed+=dt;
+    heroes.forEach(h=>{
+      if(!h.alive){
+        h.respawn-=dt;
+        if(h.respawn<=0){
+          h.alive=true;h.hp=h.max;
+          h.x=h.team===0?150:750;
+          h.y=250;
+        }
+        return;
+      }
+
+      const target=nearest(h);
+      if(!target)return;
+
+      const dx=target.x-h.x,dy=target.y-h.y;
+      const distance=Math.hypot(dx,dy);
+      h.cooldown-=dt;
+
+      if(distance>48){
+        h.x+=dx/distance*42*dt;
+        h.y+=dy/distance*42*dt;
+      }else if(h.cooldown<=0){
+        target.hp-=h.attack;
+        h.cooldown=.8;
+        if(target.hp<=0){
+          target.alive=false;
+          target.respawn=5;
+          if(h.team===0)blueKills++;else redKills++;
+          log((h.team===0?"Tim Biru":"Tim Merah")+
+            " mengalahkan "+target.role+"!");
+          updateStats();
+        }
+      }
+    });
+  }
+
+  function draw(){
+    ctx.clearRect(0,0,W,H);
+    ctx.fillStyle="#24513d";
+    ctx.fillRect(0,0,W,H);
+
+    // Jalur arena
+    ctx.strokeStyle="#b0a77a";
+    ctx.lineWidth=75;
+    ctx.beginPath();ctx.moveTo(70,250);ctx.lineTo(830,250);ctx.stroke();
+
+    // Sungai tengah
+    ctx.strokeStyle="#347c9b";
+    ctx.lineWidth=30;
+    ctx.beginPath();ctx.moveTo(450,0);ctx.lineTo(450,500);ctx.stroke();
+
+    // Turret
+    [[75,250],[825,250]].forEach((p,i)=>{
+      ctx.fillStyle=i===0?"#42a9ff":"#ff5353";
+      ctx.beginPath();ctx.arc(p[0],p[1],23,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle="white";ctx.font="12px Arial";
+      ctx.textAlign="center";ctx.fillText("TOWER",p[0],p[1]+40);
+    });
+
+    heroes.forEach(h=>{
+      if(!h.alive)return;
+      ctx.fillStyle=h.team===0?"#38aaff":"#ff5353";
+      ctx.beginPath();ctx.arc(h.x,h.y,17,0,Math.PI*2);ctx.fill();
+
+      ctx.fillStyle="#111";
+      ctx.fillRect(h.x-19,h.y-29,38,6);
+      ctx.fillStyle="#42ed83";
+      ctx.fillRect(h.x-19,h.y-29,38*(h.hp/h.max),6);
+
+      ctx.fillStyle="white";
+      ctx.font="bold 11px Arial";
+      ctx.textAlign="center";
+      ctx.fillText(h.role,h.x,h.y+33);
+    });
+
+    ctx.fillStyle="white";
+    ctx.font="bold 18px Arial";
+    ctx.textAlign="center";
+    ctx.fillText("GARUDA GAMING",170,35);
+    ctx.fillText("LAWAN",450,35);
+    ctx.fillText("MUSUH",730,35);
+  }
+
+  function loop(timestamp){
+    if(!document.getElementById("lmPanel"))return;
+    if(!last)last=timestamp;
+    const dt=Math.min((timestamp-last)/1000,.05);
+    last=timestamp;
+    if(running){
+      update(dt*speed);
+      frame++;
+      if(frame%5===0)updateStats();
+    }
+    draw();
+    requestAnimationFrame(loop);
+  }
+
+  window.lmOpen=lmOpen;
+  window.lmClose=lmClose;
+  window.lmPause=lmPause;
+  window.lmSpeed=lmSpeed;
+  window.lmStart=lmStart;
+
+  requestAnimationFrame(loop);
+})();
+</script>
