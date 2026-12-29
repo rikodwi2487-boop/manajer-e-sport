@@ -92,8 +92,14 @@ jobs:
           }
           GRADLE
 
+     
       - name: Build APK
-        run: gradle --no-daemon --init-script /tmp/force-jvm.gradle assembleDebug -p "$PROJECT_DIR"
+        run: |
+          gradle --no-daemon \
+            -Pkotlin.jvm.target.validation.mode=warning \
+            -Dorg.gradle.jvmargs="-Xmx4g" \
+            assembleDebug -p "$PROJECT_DIR"
+
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
