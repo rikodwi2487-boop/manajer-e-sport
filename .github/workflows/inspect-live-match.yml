@@ -1,0 +1,20 @@
+
+name: Inspect Live Match Source
+
+on:
+  workflow_dispatch:
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract and print game source
+        run: |
+          mkdir source
+          unzip -q Manajer-Esport-Cloud-Build.zip -d source
+          PROJECT="source/Manajer-Esport-Android"
+          echo "===== INDEX.HTML ====="
+          sed -n '1,260p' "$PROJECT/app/src/main/assets/index.html"
+          echo "===== MAIN ACTIVITY ====="
+          sed -n '1,240p' "$PROJECT/app/src/main/java/com/garudagaming/manager/MainActivity.kt"
