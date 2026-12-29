@@ -20,6 +20,10 @@
 #lmPanel .lmObjective{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px}
 #lmPanel .lmHp{height:8px;background:#34475c;border-radius:8px;overflow:hidden;min-width:90px;flex:1}
 #lmPanel .lmHp span{display:block;height:100%;background:#f6c64b;width:100%}
+#lmPanel .lmStats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:8px}
+#lmPanel .lmStat{background:#14263b;border-radius:8px;padding:7px;font-size:11px}
+#lmPanel .lmStat b{color:#7dd5ff}#lmPanel .lmStat.red b{color:#ff9292}
+#lmPanel .lmStat .lmHp{margin-top:5px;height:5px}
 @media(orientation:portrait){#lmCanvas{min-height:230px}#lmPanel{padding:8px}}
 </style>
 
@@ -50,6 +54,7 @@
   <div class="lmBar" id="lmWarDetail">
     <span>⚔️ War: belum dimulai</span><span>Hero hidup: 5 vs 5</span>
   </div>
+  <div class="lmStats" id="lmHeroStats"></div>
   <div class="lmArena"><canvas id="lmCanvas" width="960" height="520"></canvas></div>
   <div class="lmControls">
     <button onclick="lmPause()" id="lmPauseBtn">⏸ Jeda</button>
@@ -96,7 +101,7 @@
  }
  function makeTeam(team){
   return Array.from({length:5},(_,i)=>({team,role:roles[i],name:team===0?roster[chosen[i]][0]:roster[10-i][0],
-   x:team===0?150:810,y:90+i*85,hp:100,max:100,alive:true,cd:Math.random(),respawn:0,atk:10+Math.random()*5}));
+   x:team===0?150:810,y:90+i*85,hp:100,max:100,alive:true,cd:Math.random(),respawn:0,atk:10+Math.random()*5,k:0,d:0}));
  }
  function lmConfirmPick(){
   if(chosen.length!==5)return;
@@ -124,7 +129,8 @@
   $('lmLordHp').style.width=(lord.hp/lord.max*100)+'%';
   const aliveBlue=heroes.filter(h=>h.team===0&&h.alive).length;
   const aliveRed=heroes.filter(h=>h.team===1&&h.alive).length;
-  $('lmWarDetail').innerHTML='<span>⚔️ War: '+(aliveBlue+aliveRed<10?'SEDANG BERLANGSUNG':'Menunggu bentrokan')+'</span><span>Hero hidup: '+aliveBlue+' vs '+aliveRed+'</span>';
+  $('lmWarDetail').innerHTML='<span>⚔️ War: '+(aliveBlue+aliveRed<10?'SEDANG BERLANGSUNG':'Menunggu bentrokan')+'</span><span>Hero hidup: '+aliveBlue+' vs '+aliveRed+' · Selisih kill: '+Math.abs(kills[0]-kills[1])+'</span>'; 
+  $('lmHeroStats').innerHTML=heroes.map(h=>'<div class="lmStat '+(h.team?'red':'')+'"><b>'+(h.team?'🔴 ':'🔵 ')+h.name+'</b> · '+h.role+'<br>HP '+Math.max(0,Math.ceil(h.hp))+'% · K/D '+h.k+'/'+h.d+' · '+(h.alive?'HIDUP':'RESPAWN '+Math.ceil(h.respawn)+'s')+'<div class="lmHp"><span style="width:'+Math.max(0,h.hp)+'%;background:'+(h.team?'#ff6b6b':'#42baff')+'"></span></div></div>').join('');
  }
  function nearest(h){
   const foes=heroes.filter(x=>x.team!==h.team&&x.alive);
@@ -142,7 +148,7 @@
    const dx=target.x-h.x,dy=target.y-h.y,d=Math.hypot(dx,dy)||1;h.cd-=dt;
    if(d>55){h.x+=dx/d*45*dt;h.y+=dy/d*45*dt;}
    else if(h.cd<=0){target.hp-=h.atk;h.cd=.75;beep(h.team?390:620,.045,.012);
-    if(target.hp<=0){target.alive=false;target.respawn=7;kills[h.team]++;log((h.team?'🔴':'🔵')+h.name+' mengalahkan '+target.name+'!');beep(180,.18);}
+    if(target.hp<=0){target.alive=false;target.respawn=7;target.d++;h.k++;kills[h.team]++;log((h.team?'🔴':'🔵')+h.name+' mengalahkan '+target.name+'! ('+h.k+' kill)');beep(180,.18);}
    }
   });
   if(turtle.active){
