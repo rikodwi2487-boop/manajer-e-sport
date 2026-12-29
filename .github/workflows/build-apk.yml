@@ -41,6 +41,7 @@ jobs:
                   s = re.sub(r'(sourceCompatibility|targetCompatibility)(\s*=\s*|\s+)1\.8\b', r'\g<1>\g<2>17', s)
                   p.write_text(s)
           PY
+
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
