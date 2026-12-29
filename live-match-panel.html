@@ -43,6 +43,13 @@
     <b>🐢 TURTLE</b><span id="lmTurtleText">Belum muncul</span>
     <div class="lmHp"><span id="lmTurtleHp"></span></div>
   </div>
+  <div class="lmObjective">
+    <b>🐉 LORD</b><span id="lmLordText">Muncul pada menit 8</span>
+    <div class="lmHp"><span id="lmLordHp"></span></div>
+  </div>
+  <div class="lmBar" id="lmWarDetail">
+    <span>⚔️ War: belum dimulai</span><span>Hero hidup: 5 vs 5</span>
+  </div>
   <div class="lmArena"><canvas id="lmCanvas" width="960" height="520"></canvas></div>
   <div class="lmControls">
     <button onclick="lmPause()" id="lmPauseBtn">⏸ Jeda</button>
@@ -63,7 +70,9 @@
   ['Blaze','EXP'],['Nova','GOLD'],['Oracle','MID'],['Shade','JUNGLE'],['Atlas','ROAM']
  ];
  let chosen=[0,1,2,3,4],heroes=[],kills=[0,0],seconds=0,speed=1,running=false,last=0;
- let turtle={active:false,hp:1000,max:1000,respawn:0},sound=true,audio=null,rafStarted=false;
+ let turtle={active:false,hp:1000,max:1000,respawn:0};
+ let lord={active:false,hp:2400,max:2400,respawn:0};
+ let sound=true,audio=null,rafStarted=false;
  const W=960,H=520,roles=['EXP','JUNGLE','MID','GOLD','ROAM'];
  function beep(freq=500,duration=.08,volume=.035){
   if(!sound)return;
@@ -95,7 +104,8 @@
  }
  function lmStart(){
   heroes=[...makeTeam(0),...makeTeam(1)];kills=[0,0];seconds=0;
-  turtle={active:false,hp:1000,max:1000,respawn:0};running=true;last=0;
+  turtle={active:false,hp:1000,max:1000,respawn:0};
+  lord={active:false,hp:2400,max:2400,respawn:0};running=true;last=0;
   $('lmPauseBtn').textContent='⏸ Jeda';$('lmLog').innerHTML='Pertandingan dimulai!<br>';
   $('lmDraft').style.display='block';drawDraft();$('lmDraft').style.display='none';
   updateHud();draw();
@@ -108,8 +118,13 @@
  function updateHud(){
   $('lmBlue').textContent=kills[0];$('lmRed').textContent=kills[1];
   $('lmTimer').textContent=String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(Math.floor(seconds%60)).padStart(2,'0');
-  $('lmTurtleText').textContent=turtle.active?'Diperebutkan — '+Math.ceil(turtle.hp)+' HP':(seconds<120?'Muncul pada menit 2':'Respawn dalam '+Math.ceil(turtle.respawn)+' dtk');
+  $('lmTurtleText').textContent=turtle.active?'Diperebutkan — '+Math.ceil(turtle.hp)+' HP':(seconds<120?'Muncul pada menit 2':(turtle.respawn>0?'Respawn '+Math.ceil(turtle.respawn)+' dtk':'Siap diperebutkan'));
   $('lmTurtleHp').style.width=(turtle.hp/turtle.max*100)+'%';
+  $('lmLordText').textContent=lord.active?'Diperebutkan — '+Math.ceil(lord.hp)+' HP':(seconds<480?'Muncul pada menit 8':(lord.respawn>0?'Respawn '+Math.ceil(lord.respawn)+' dtk':'Siap diperebutkan'));
+  $('lmLordHp').style.width=(lord.hp/lord.max*100)+'%';
+  const aliveBlue=heroes.filter(h=>h.team===0&&h.alive).length;
+  const aliveRed=heroes.filter(h=>h.team===1&&h.alive).length;
+  $('lmWarDetail').innerHTML='<span>⚔️ War: '+(aliveBlue+aliveRed<10?'SEDANG BERLANGSUNG':'Menunggu bentrokan')+'</span><span>Hero hidup: '+aliveBlue+' vs '+aliveRed+'</span>';
  }
  function nearest(h){
   const foes=heroes.filter(x=>x.team!==h.team&&x.alive);
@@ -119,6 +134,8 @@
   seconds+=dt;
   if(!turtle.active&&seconds>=120&&turtle.respawn<=0){turtle.active=true;turtle.hp=turtle.max;log('🐢 TURTLE muncul di area sungai!');beep(260,.25);}
   if(!turtle.active&&turtle.respawn>0)turtle.respawn-=dt;
+  if(!lord.active&&seconds>=480&&lord.respawn<=0){lord.active=true;lord.hp=lord.max;log('🐉 LORD muncul! Kedua tim bersiap melakukan contest.');beep(190,.4,.05);}
+  if(!lord.active&&lord.respawn>0)lord.respawn-=dt;
   heroes.forEach(h=>{
    if(!h.alive){h.respawn-=dt;if(h.respawn<=0){h.alive=true;h.hp=h.max;h.x=h.team?810:150;h.y=260;log(h.name+' kembali ke arena.');}return;}
    const target=nearest(h);if(!target)return;
@@ -134,6 +151,12 @@
     if(blue!==red){turtle.hp-=(blue>red?34:30)*dt;if(turtle.hp<=0){turtle.active=false;turtle.respawn=150;log('🐢 Turtle berhasil diamankan tim '+(blue>red?'BIRU':'MERAH')+'!');beep(880,.4,.05);}}
    }
   }
+  if(lord.active){
+   const near=heroes.filter(h=>h.alive&&Math.hypot(h.x-700,h.y-390)<190);
+   if(near.length){const blue=near.filter(h=>h.team===0).length,red=near.length-blue;
+    if(blue!==red){lord.hp-=(blue>red?42:38)*dt;if(lord.hp<=0){lord.active=false;lord.respawn=240;log('🐉 LORD berhasil diamankan tim '+(blue>red?'BIRU':'MERAH')+'!');beep(110,.6,.06);}}
+   }
+  }
  }
  function draw(){
   ctx.clearRect(0,0,W,H);ctx.fillStyle='#24513d';ctx.fillRect(0,0,W,H);
@@ -141,6 +164,7 @@
   ctx.strokeStyle='#347c9b';ctx.lineWidth=46;ctx.beginPath();ctx.moveTo(480,0);ctx.lineTo(480,520);ctx.stroke();
   ctx.fillStyle='#bd9b46';ctx.beginPath();ctx.arc(480,260,48,0,Math.PI*2);ctx.fill();
   ctx.fillStyle='#193c4b';ctx.beginPath();ctx.arc(480,260,35,0,Math.PI*2);ctx.fill();
+  if(lord.active){ctx.fillStyle='#d5b5ff';ctx.beginPath();ctx.arc(700,390,25,0,Math.PI*2);ctx.fill();ctx.fillStyle='#171326';ctx.font='bold 11px Arial';ctx.fillText('LORD',700,394);}
   ctx.fillStyle='#fff';ctx.font='bold 13px Arial';ctx.textAlign='center';ctx.fillText(turtle.active?'TURTLE '+Math.ceil(turtle.hp):'TURTLE',480,265);
   [[55,260],[905,260]].forEach((p,i)=>{ctx.fillStyle=i?'#ff5353':'#42a9ff';ctx.beginPath();ctx.arc(p[0],p[1],25,0,Math.PI*2);ctx.fill();ctx.fillStyle='#fff';ctx.fillText('TOWER',p[0],p[1]+43);});
   heroes.forEach(h=>{if(!h.alive)return;ctx.fillStyle=h.team?'#ff5353':'#38aaff';ctx.beginPath();ctx.arc(h.x,h.y,18,0,Math.PI*2);ctx.fill();
