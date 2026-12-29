@@ -1,0 +1,25 @@
+name: Inspect Android Project
+
+on:
+  workflow_dispatch:
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Inspect project ZIP
+        run: |
+          mkdir inspect
+          unzip -q Manajer-Esport-Cloud-Build.zip -d inspect
+          echo "===== FILE TREE ====="
+          find inspect -maxdepth 6 -type f | sort
+          echo "===== ANDROID FILES ====="
+          find inspect -type f \( \
+            -name 'AndroidManifest.xml' \
+            -o -name 'MainActivity.kt' \
+            -o -name 'MainActivity.java' \
+            -o -name 'build.gradle' \
+            -o -name 'settings.gradle' \
+          \) | sort
