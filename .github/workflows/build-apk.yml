@@ -183,6 +183,18 @@ jobs:
             -Dorg.gradle.jvmargs="-Xmx4g" \
             assembleDebug -p "$PROJECT_DIR"
 
+      - name: Verify APK output
+        run: |
+          APK="$PROJECT_DIR/app/build/outputs/apk/debug/app-debug.apk"
+          test -s "$APK" || { echo "ERROR: APK tidak ditemukan atau kosong"; exit 1; }
+          echo "===== APK SIZE ====="
+          stat -c '%n — %s bytes' "$APK"
+          du -h "$APK"
+          echo "===== SHA256 ====="
+          sha256sum "$APK"
+          echo "===== APP ASSETS ====="
+          find "$PROJECT_DIR/app/src/main/assets" -maxdepth 2 -type f -printf '%p (%s bytes)\\n' 2>/dev/null | sort || true
+
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
