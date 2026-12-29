@@ -28,10 +28,19 @@ jobs:
           PROJECT_DIR=$(dirname "$(find extracted -name settings.gradle -print -quit)")
           echo "PROJECT_DIR=$PROJECT_DIR" >> $GITHUB_ENV
 
-      - name: Fix Java target
+       - name: Fix Java target
         run: |
-          sed -i 's/JavaVersion.VERSION_1_8/JavaVersion.VERSION_17/g' "$PROJECT_DIR/app/build.gradle"
-
+          python3 - "$PROJECT_DIR" <<'PY'
+          import pathlib, sys, re
+          root = pathlib.Path(sys.argv[1])
+          for p in root.rglob("*"):
+              if p.is_file() and (p.name.endswith(".gradle") or p.name.endswith(".gradle.kts")):
+                  s = p.read_text()
+                  s = s.replace("JavaVersion.VERSION_1_8", "JavaVersion.VERSION_17")
+                  s = s.replace('jvmTarget = "1.8"', 'jvmTarget = "17"')
+                  s = re.sub(r'(sourceCompatibility|targetCompatibility)(\s*=\s*|\s+)1\.8\b', r'\g<1>\g<2>17', s)
+                  p.write_text(s)
+          PY
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
