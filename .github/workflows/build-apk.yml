@@ -30,6 +30,38 @@ jobs:
           PROJECT_DIR=$(dirname "$(find extracted -name settings.gradle -o -name settings.gradle.kts | head -n 1)")
           echo "PROJECT_DIR=$PROJECT_DIR" >> $GITHUB_ENV
 
+      - name: Set Android app to landscape
+        run: |
+          python3 - "$PROJECT_DIR" <<'PY'
+          import pathlib, sys, xml.etree.ElementTree as ET
+
+          root = pathlib.Path(sys.argv[1])
+          manifests = list(root.glob("app/src/main/AndroidManifest.xml"))
+          if not manifests:
+              raise SystemExit("ERROR: AndroidManifest.xml tidak ditemukan")
+          manifest = manifests[0]
+          tree = ET.parse(manifest)
+          app = tree.getroot()
+          ns = "{http://schemas.android.com/apk/res/android}"
+          activities = app.findall("./application/activity") + app.findall("./application/activity-alias")
+          if not activities:
+              raise SystemExit("ERROR: Activity Android tidak ditemukan")
+          launcher = None
+          for activity in activities:
+              for filt in activity.findall("intent-filter"):
+                  actions = [x.get(ns + "name") for x in filt.findall("action")]
+                  cats = [x.get(ns + "name") for x in filt.findall("category")]
+                  if "android.intent.action.MAIN" in actions and "android.intent.category.LAUNCHER" in cats:
+                      launcher = activity
+                      break
+              if launcher is not None:
+                  break
+          (launcher or activities[0]).set(ns + "screenOrientation", "landscape")
+          ET.register_namespace("android", "http://schemas.android.com/apk/res/android")
+          tree.write(manifest, encoding="utf-8", xml_declaration=True)
+          print("Orientasi aplikasi diatur ke landscape.")
+          PY
+
       - name: Add Live Match 2D
         run: |
           python3 - "$PROJECT_DIR" <<'PY'
