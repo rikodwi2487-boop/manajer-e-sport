@@ -85,6 +85,17 @@
  let lord={active:false,hp:2400,max:2400,respawn:0};
  let sound=true,audio=null,rafStarted=false;
  const W=960,H=520,roles=['EXP','JUNGLE','MID','GOLD','ROAM'];
+ const terrainTextures={};
+ ['grass','jungle','dirt','stone','riverbed','sand','crystal','blue_base','red_base'].forEach(name=>{
+  const img=new Image();img.src='game-assets/textures/'+name+'.png';terrainTextures[name]=img;
+ });
+ function textureFill(name,x,y,w,h,alpha){
+  const img=terrainTextures[name];
+  if(!img||!img.complete||!img.naturalWidth)return;
+  const pattern=ctx.createPattern(img,'repeat');
+  if(!pattern)return;
+  ctx.save();ctx.globalAlpha=alpha;ctx.fillStyle=pattern;ctx.fillRect(x,y,w,h);ctx.restore();
+ }
  function beep(freq=500,duration=.08,volume=.035){
   if(!sound)return;
   try{audio=audio||new(window.AudioContext||window.webkitAudioContext)();
@@ -186,6 +197,7 @@
   ctx.clearRect(0,0,W,H);
   // Rich MOBA battlefield: forest floor, terrain grid, lanes and river
   ctx.fillStyle='#173d2d';ctx.fillRect(0,0,W,H);
+  textureFill('grass',0,0,W,H,.22);
   // Subtle grass texture and terrain patches
   for(let y=12;y<H;y+=24)for(let x=12;x<W;x+=27){
    const v=((x*13+y*7)%17)/17;
@@ -193,6 +205,7 @@
    ctx.beginPath();ctx.ellipse(x+(y%4),y,2+v*2,1.5,0,0,Math.PI*2);ctx.fill();
   }
   // Forest regions around the three lanes
+  textureFill('jungle',80,55,300,410,.30);textureFill('jungle',580,55,300,410,.30);
   [[150,125,105,62],[300,80,78,42],[190,390,105,72],[350,455,85,40],
    [790,120,110,65],[650,70,78,42],[770,405,110,72],[610,465,90,38]].forEach((p,i)=>{
     ctx.fillStyle=i%2?'#123526':'#1b4932';ctx.beginPath();ctx.ellipse(p[0],p[1],p[2],p[3],-.2,0,Math.PI*2);ctx.fill();
