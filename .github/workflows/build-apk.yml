@@ -131,40 +131,25 @@ jobs:
         run: |
           python3 -m pip install --quiet pillow
           python3 - "$PROJECT_DIR" <<'PY'
-          from PIL import Image, ImageFilter
-          import pathlib, random, sys
+          from PIL import Image, ImageFilter, ImageOps, ImageChops
+          import pathlib, sys
           root = pathlib.Path(sys.argv[1]) / "app/src/main/assets/game-assets/textures"
           root.mkdir(parents=True, exist_ok=True)
           palettes = {
-              "grass": ((22, 67, 39), (91, 132, 61)),
-              "jungle": ((13, 43, 29), (55, 94, 48)),
-              "dirt": ((73, 53, 35), (151, 111, 68)),
-              "stone": ((57, 67, 75), (151, 158, 157)),
-              "riverbed": ((18, 55, 69), (64, 119, 132)),
-              "sand": ((116, 93, 57), (194, 165, 105)),
-              "crystal": ((40, 53, 86), (112, 137, 183)),
-              "blue_base": ((20, 61, 105), (69, 157, 211)),
-              "red_base": ((91, 30, 40), (198, 78, 75)),
+              "grass": ((22,67,39),(91,132,61)), "jungle": ((13,43,29),(55,94,48)),
+              "dirt": ((73,53,35),(151,111,68)), "stone": ((57,67,75),(151,158,157)),
+              "riverbed": ((18,55,69),(64,119,132)), "sand": ((116,93,57),(194,165,105)),
+              "crystal": ((40,53,86),(112,137,183)), "blue_base": ((20,61,105),(69,157,211)),
+              "red_base": ((91,30,40),(198,78,75)),
           }
           size = 2048
-          for name, (lo, hi) in palettes.items():
-              rng = random.Random(20261230 + sum(map(ord, name)))
-              # Multiscale noise creates distinct, usable terrain surface detail.
-              base = Image.effect_noise((size, size), 58).filter(ImageFilter.GaussianBlur(1.2))
-              fine = Image.effect_noise((size, size), 34)
-              import PIL.ImageChops as Chops
-              noise = Chops.add(Chops.multiply(base, Image.new("L", (size,size), 150)), fine, scale=1.0)
-              px = noise.load()
-              out = Image.new("RGB", (size, size))
-              op = out.load()
-              for y in range(size):
-                  for x in range(size):
-                      n = max(0, min(255, px[x,y]))
-                      # Fine mineral/grass flecks add material variation without flat filler.
-                      grain = rng.randrange(-7, 8)
-                      t = max(0.0, min(1.0, (n + grain) / 255.0))
-                      op[x,y] = tuple(int(a + (b-a)*t) for a,b in zip(lo,hi))
-              out.save(root / (name + ".png"), format="PNG", optimize=False)
+          for index, (name, (lo, hi)) in enumerate(palettes.items()):
+              # Layered procedural noise creates distinct high-resolution terrain materials.
+              broad = Image.effect_noise((size,size), 42 + index*2).filter(ImageFilter.GaussianBlur(2.4))
+              fine = Image.effect_noise((size,size), 30 + index)
+              detail = ImageChops.blend(broad, fine, 0.28)
+              texture = ImageOps.colorize(detail, black=lo, white=hi).convert("RGB")
+              texture.save(root / (name + ".png"), format="PNG", optimize=False)
               print(f"Generated {name}: {size}x{size}")
           print("Generated nine original high-resolution terrain textures.")
           PY
