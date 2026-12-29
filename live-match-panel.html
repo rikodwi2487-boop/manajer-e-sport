@@ -165,19 +165,60 @@
   }
  }
  function draw(){
-  ctx.clearRect(0,0,W,H);ctx.fillStyle='#24513d';ctx.fillRect(0,0,W,H);
-  ctx.strokeStyle='#b0a77a';ctx.lineWidth=85;ctx.beginPath();ctx.moveTo(30,260);ctx.lineTo(930,260);ctx.stroke();
-  ctx.strokeStyle='#347c9b';ctx.lineWidth=46;ctx.beginPath();ctx.moveTo(480,0);ctx.lineTo(480,520);ctx.stroke();
-  ctx.fillStyle='#bd9b46';ctx.beginPath();ctx.arc(480,260,48,0,Math.PI*2);ctx.fill();
-  ctx.fillStyle='#193c4b';ctx.beginPath();ctx.arc(480,260,35,0,Math.PI*2);ctx.fill();
-  if(lord.active){ctx.fillStyle='#d5b5ff';ctx.beginPath();ctx.arc(700,390,25,0,Math.PI*2);ctx.fill();ctx.fillStyle='#171326';ctx.font='bold 11px Arial';ctx.fillText('LORD',700,394);}
-  ctx.fillStyle='#fff';ctx.font='bold 13px Arial';ctx.textAlign='center';ctx.fillText(turtle.active?'TURTLE '+Math.ceil(turtle.hp):'TURTLE',480,265);
-  [[55,260],[905,260]].forEach((p,i)=>{ctx.fillStyle=i?'#ff5353':'#42a9ff';ctx.beginPath();ctx.arc(p[0],p[1],25,0,Math.PI*2);ctx.fill();ctx.fillStyle='#fff';ctx.fillText('TOWER',p[0],p[1]+43);});
-  heroes.forEach(h=>{if(!h.alive)return;ctx.fillStyle=h.team?'#ff5353':'#38aaff';ctx.beginPath();ctx.arc(h.x,h.y,18,0,Math.PI*2);ctx.fill();
-   ctx.fillStyle='#101820';ctx.fillRect(h.x-20,h.y-30,40,6);ctx.fillStyle='#42ed83';ctx.fillRect(h.x-20,h.y-30,40*(Math.max(0,h.hp)/h.max),6);
-   ctx.fillStyle='white';ctx.font='bold 11px Arial';ctx.fillText(h.name,h.x,h.y+34);
+  ctx.clearRect(0,0,W,H);
+  // Stylized battlefield terrain
+  ctx.fillStyle='#214c38';ctx.fillRect(0,0,W,H);
+  ctx.fillStyle='#2b6044';
+  for(let y=18;y<H;y+=42)for(let x=18;x<W;x+=48){
+   ctx.globalAlpha=.22;ctx.beginPath();ctx.arc(x+(y%3)*5,y,2,0,Math.PI*2);ctx.fill();
+  }ctx.globalAlpha=1;
+  // Three lanes and river
+  ctx.strokeStyle='#a69a72';ctx.lineWidth=48;ctx.lineCap='round';
+  [[35,55,925,465],[35,465,925,55],[35,260,925,260]].forEach(p=>{ctx.beginPath();ctx.moveTo(p[0],p[1]);ctx.lineTo(p[2],p[3]);ctx.stroke();});
+  ctx.strokeStyle='#397f9c';ctx.lineWidth=38;ctx.beginPath();ctx.moveTo(480,0);ctx.bezierCurveTo(430,120,530,180,480,260);ctx.bezierCurveTo(430,340,530,410,480,520);ctx.stroke();
+  ctx.strokeStyle='#65b7c9';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(480,0);ctx.bezierCurveTo(430,120,530,180,480,260);ctx.bezierCurveTo(430,340,530,410,480,520);ctx.stroke();
+  // Jungle brush clusters
+  [[280,105],[350,390],[620,110],[680,445],[210,355],[755,170],[480,90],[480,430]].forEach(p=>{
+   ctx.fillStyle='#153c2b';ctx.beginPath();ctx.arc(p[0],p[1],25,0,Math.PI*2);ctx.fill();
+   ctx.fillStyle='#397b4a';ctx.beginPath();ctx.arc(p[0]-7,p[1]-5,15,0,Math.PI*2);ctx.fill();
   });
-  ctx.fillStyle='white';ctx.font='bold 17px Arial';ctx.fillText('GARUDA GAMING',180,32);ctx.fillText('LIVE MATCH 5V5',480,32);ctx.fillText('LAWAN',780,32);
+  // Objective pits
+  function pit(x,y,label,active,hp,color){
+   ctx.fillStyle='#132a28';ctx.beginPath();ctx.arc(x,y,37,0,Math.PI*2);ctx.fill();
+   ctx.strokeStyle=active?color:'#77917c';ctx.lineWidth=4;ctx.beginPath();ctx.arc(x,y,31,0,Math.PI*2);ctx.stroke();
+   ctx.fillStyle=active?color:'#a6b5a7';ctx.beginPath();ctx.arc(x,y,active?17:11,0,Math.PI*2);ctx.fill();
+   ctx.fillStyle='#fff';ctx.font='bold 11px Arial';ctx.textAlign='center';ctx.fillText(label,x,y+51);
+   if(active){ctx.fillStyle='#17202a';ctx.fillRect(x-28,y-45,56,5);ctx.fillStyle=color;ctx.fillRect(x-28,y-45,56*Math.max(0,hp),5);}
+  }
+  pit(480,260,'TURTLE',turtle.active,turtle.hp/turtle.max,'#e8c45b');
+  pit(700,390,'LORD',lord.active,lord.hp/lord.max,'#c8a4ff');
+  // Base and defensive towers
+  function tower(x,y,blue){
+   ctx.fillStyle=blue?'#287db2':'#ad3f43';ctx.beginPath();ctx.arc(x,y,27,0,Math.PI*2);ctx.fill();
+   ctx.fillStyle='#dce8f0';ctx.fillRect(x-10,y-23,20,27);ctx.fillStyle=blue?'#64caff':'#ff8a8a';
+   ctx.beginPath();ctx.arc(x,y-25,8,0,Math.PI*2);ctx.fill();
+  }
+  tower(65,260,true);tower(895,260,false);
+  ctx.fillStyle='#15314a';ctx.fillRect(15,220,38,80);ctx.fillStyle='#42aaff';ctx.fillRect(23,230,22,60);
+  ctx.fillStyle='#4b202b';ctx.fillRect(907,220,38,80);ctx.fillStyle='#ff6262';ctx.fillRect(915,230,22,60);
+  // Team hero units with role markers and health bars
+  heroes.forEach(h=>{
+   if(!h.alive)return;
+   const blue=h.team===0,fill=blue?'#35b9ff':'#ff5d65';
+   ctx.save();ctx.translate(h.x,h.y);
+   ctx.fillStyle='#101820';ctx.beginPath();ctx.ellipse(0,8,17,9,0,0,Math.PI*2);ctx.fill();
+   ctx.fillStyle=fill;ctx.beginPath();ctx.arc(0,0,15,0,Math.PI*2);ctx.fill();
+   ctx.fillStyle=blue?'#d8f4ff':'#ffe2e2';ctx.beginPath();ctx.arc(0,-5,7,0,Math.PI*2);ctx.fill();
+   ctx.strokeStyle=blue?'#a5e6ff':'#ffc0c0';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-10,5);ctx.lineTo(10,5);ctx.stroke();
+   ctx.restore();
+   ctx.fillStyle='#101820';ctx.fillRect(h.x-21,h.y-27,42,6);
+   ctx.fillStyle=h.hp>50?'#42ed83':'#ffb347';ctx.fillRect(h.x-21,h.y-27,42*Math.max(0,h.hp)/h.max,6);
+   ctx.fillStyle='#fff';ctx.font='bold 10px Arial';ctx.textAlign='center';ctx.fillText(h.name,h.x,h.y+29);
+  });
+  ctx.fillStyle='rgba(7,19,33,.78)';ctx.fillRect(325,8,310,30);
+  ctx.fillStyle='#fff';ctx.font='bold 15px Arial';ctx.textAlign='center';ctx.fillText('GARUDA GAMING  •  LIVE MATCH 5V5',480,28);
+  ctx.fillStyle='#8fd5ff';ctx.font='bold 12px Arial';ctx.fillText('BASE BIRU',75,28);
+  ctx.fillStyle='#ffaaaa';ctx.fillText('BASE MERAH',885,28);
  }
  function loop(t){
   if($('lmPanel').style.display==='block'){if(!last)last=t;const dt=Math.min((t-last)/1000,.05);last=t;if(running&&heroes.length){update(dt*speed);updateHud();}draw();}
