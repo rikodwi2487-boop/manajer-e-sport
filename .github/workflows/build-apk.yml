@@ -151,7 +151,61 @@ jobs:
               texture = ImageOps.colorize(detail, black=lo, white=hi).convert("RGB")
               texture.save(root / (name + ".png"), format="PNG", optimize=False)
               print(f"Generated {name}: {size}x{size}")
-          print("Generated nine original high-resolution terrain textures.")
+
+          # Original 4x4 animated character atlases for the five MOBA combat roles.
+          from PIL import ImageDraw
+          roles = {
+              "warrior": ((185,72,56),(239,177,111),(75,42,43)),
+              "marksman": ((52,135,178),(176,220,232),(35,59,86)),
+              "mage": ((116,75,178),(220,174,255),(46,36,88)),
+              "assassin": ((48,112,91),(149,218,170),(24,47,49)),
+              "tank": ((151,124,61),(225,209,139),(67,61,42)),
+          }
+          for role, (primary, accent, shadow) in roles.items():
+              atlas = Image.new("RGBA", (1024,1024), (0,0,0,0))
+              draw = ImageDraw.Draw(atlas)
+              for frame in range(16):
+                  col, row = frame % 4, frame // 4
+                  ox, oy = col*256, row*256
+                  bob = (frame % 4 - 1.5) * 2
+                  # Soft ground shadow and animated feet.
+                  draw.ellipse((ox+63,oy+205,ox+193,oy+235), fill=(5,12,18,115))
+                  stride = [-10,-3,8,2][frame%4]
+                  draw.ellipse((ox+91+stride,oy+190,ox+125+stride,oy+214), fill=shadow+(255,))
+                  draw.ellipse((ox+132-stride,oy+190,ox+166-stride,oy+214), fill=shadow+(255,))
+                  # Cape, torso armor, shoulder plates and belt.
+                  draw.polygon([(ox+92,oy+102+bob),(ox+164,oy+100+bob),(ox+184,oy+190),(ox+72,oy+190)], fill=shadow+(255,))
+                  draw.polygon([(ox+105,oy+104+bob),(ox+151,oy+104+bob),(ox+163,oy+183),(ox+93,oy+183)], fill=primary+(255,))
+                  draw.polygon([(ox+110,oy+119+bob),(ox+146,oy+119+bob),(ox+128,oy+159),(ox+105,oy+145)], fill=accent+(230,))
+                  draw.rounded_rectangle((ox+91,oy+160,ox+165,oy+176), radius=6, fill=shadow+(255,), outline=accent+(255,), width=4)
+                  # Arms swing with the walk/attack frames.
+                  swing = [-14,-5,13,5][frame%4]
+                  draw.line((ox+99,oy+119+bob,ox+75,oy+158+swing), fill=shadow+(255,), width=22)
+                  draw.line((ox+99,oy+119+bob,ox+75,oy+158+swing), fill=primary+(255,), width=14)
+                  draw.line((ox+157,oy+119+bob,ox+181,oy+158-swing), fill=shadow+(255,), width=22)
+                  draw.line((ox+157,oy+119+bob,ox+181,oy+158-swing), fill=primary+(255,), width=14)
+                  # Head, face guard and role-specific crest.
+                  draw.ellipse((ox+101,oy+38+bob,ox+155,oy+105+bob), fill=accent+(255,), outline=shadow+(255,), width=7)
+                  draw.pieslice((ox+98,oy+31+bob,ox+158,oy+91+bob), 180, 360, fill=primary+(255,), outline=accent+(255,), width=5)
+                  draw.line((ox+109,oy+78+bob,ox+147,oy+78+bob), fill=shadow+(255,), width=8)
+                  draw.ellipse((ox+113,oy+70+bob,ox+120,oy+77+bob), fill=(245,250,255,255))
+                  draw.ellipse((ox+137,oy+70+bob,ox+144,oy+77+bob), fill=(245,250,255,255))
+                  # Signature weapon silhouette differs by role.
+                  if role in ("warrior","tank"):
+                      draw.line((ox+185,oy+50,ox+201,oy+183), fill=(225,231,236,255), width=9)
+                      draw.polygon([(ox+174,oy+60),(ox+203,oy+25),(ox+210,oy+67)], fill=accent+(255,))
+                  elif role == "marksman":
+                      draw.arc((ox+164,oy+45,ox+222,oy+188), 270, 90, fill=accent+(255,), width=9)
+                      draw.line((ox+190,oy+53,ox+190,oy+182), fill=(229,237,242,255), width=4)
+                  elif role == "mage":
+                      draw.line((ox+187,oy+52,ox+187,oy+193), fill=accent+(255,), width=10)
+                      draw.ellipse((ox+169,oy+27,ox+205,oy+63), fill=(130,218,255,255), outline=accent+(255,), width=5)
+                  else:
+                      draw.polygon([(ox+178,oy+65),(ox+211,oy+85),(ox+181,oy+111)], fill=(204,228,232,255))
+                      draw.line((ox+181,oy+86,ox+151,oy+170), fill=accent+(255,), width=8)
+              atlas.save(root.parent / (role + "_sprites.png"), format="PNG", optimize=True)
+              print(f"Generated 4x4 {role} animation atlas: 1024x1024")
+          print("Generated nine terrain textures and five animated hero sprite atlases.")
           PY
 
       - name: Fix Java and Kotlin target
