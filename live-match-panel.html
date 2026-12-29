@@ -137,7 +137,8 @@
   return foes.sort((a,b)=>Math.hypot(a.x-h.x,a.y-h.y)-Math.hypot(b.x-h.x,b.y-h.y))[0];
  }
  function update(dt){
-  seconds+=dt;\n   effects.forEach(e=>e.life-=dt);effects=effects.filter(e=>e.life>0);
+  seconds+=dt;
+  effects.forEach(e=>e.life-=dt);effects=effects.filter(e=>e.life>0);
   if(!turtle.active&&seconds>=120&&turtle.respawn<=0){turtle.active=true;turtle.hp=turtle.max;log('🐢 TURTLE muncul di area sungai!');beep(260,.25);}
   if(!turtle.active&&turtle.respawn>0)turtle.respawn-=dt;
   if(!lord.active&&seconds>=480&&lord.respawn<=0){lord.active=true;lord.hp=lord.max;log('🐉 LORD muncul! Kedua tim bersiap melakukan contest.');beep(190,.4,.05);}
