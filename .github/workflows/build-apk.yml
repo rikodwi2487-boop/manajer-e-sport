@@ -1,5 +1,4 @@
 
-
 name: Build Android APK
 
 on:
@@ -7,6 +6,8 @@ on:
   push:
     paths:
       - "*.zip"
+      - "live-match-panel.html"
+      - ".github/workflows/build-apk.yml"
 
 jobs:
   build:
@@ -29,7 +30,33 @@ jobs:
           PROJECT_DIR=$(dirname "$(find extracted -name settings.gradle -o -name settings.gradle.kts | head -n 1)")
           echo "PROJECT_DIR=$PROJECT_DIR" >> $GITHUB_ENV
 
-      
+      - name: Add Live Match 2D
+        run: |
+          python3 - "$PROJECT_DIR" <<'PY'
+          import pathlib, sys
+
+          root = pathlib.Path(sys.argv[1])
+          html_file = root / "app/src/main/assets/index.html"
+          fragment_file = pathlib.Path("live-match-panel.html")
+
+          if not html_file.exists():
+              raise SystemExit("ERROR: index.html tidak ditemukan")
+
+          if not fragment_file.exists():
+              raise SystemExit("ERROR: live-match-panel.html tidak ditemukan")
+
+          html = html_file.read_text()
+          fragment = fragment_file.read_text()
+
+          if "id=\"lmPanel\"" not in html:
+              if "</body>" not in html:
+                  raise SystemExit("ERROR: tag </body> tidak ditemukan")
+              html = html.replace("</body>", fragment + "\n</body>", 1)
+
+          html_file.write_text(html)
+          print("Live Match 2D berhasil ditambahkan!")
+          PY
+
       - name: Fix Java and Kotlin target
         run: |
           python3 - "$PROJECT_DIR" <<'PY'
@@ -43,29 +70,18 @@ jobs:
 
               if p.name.endswith((".gradle", ".gradle.kts")):
                   s = p.read_text()
-
-                  s = s.replace(
-                      "JavaVersion.VERSION_1_8",
-                      "JavaVersion.VERSION_17"
-                  )
-
-                  s = s.replace(
-                      'jvmTarget = "1.8"',
-                      'jvmTarget = "17"'
-                  )
-
+                  s = s.replace("JavaVersion.VERSION_1_8", "JavaVersion.VERSION_17")
+                  s = s.replace('jvmTarget = "1.8"', 'jvmTarget = "17"')
                   s = re.sub(
                       r'(sourceCompatibility|targetCompatibility)(\s*=\s*|\s+)1\.8\b',
                       r'\g<1>\g<2>17',
                       s
                   )
-
                   s = re.sub(
                       r'jvmTarget\s*=\s*["\']1\.8["\']',
                       'jvmTarget = "17"',
                       s
                   )
-
                   p.write_text(s)
           PY
 
@@ -74,7 +90,6 @@ jobs:
         with:
           gradle-version: "8.9"
 
-      
       - name: Force JVM 17
         run: |
           cat > /tmp/force-jvm.gradle <<'GRADLE'
@@ -83,7 +98,6 @@ jobs:
                   sourceCompatibility = '17'
                   targetCompatibility = '17'
               }
-
               tasks.configureEach { task ->
                   if (task.class.name.contains("KotlinCompile")) {
                       task.kotlinOptions.jvmTarget = "17"
@@ -92,7 +106,6 @@ jobs:
           }
           GRADLE
 
-     
       - name: Build APK
         run: |
           gradle --no-daemon \
@@ -100,9 +113,9 @@ jobs:
             -Dorg.gradle.jvmargs="-Xmx4g" \
             assembleDebug -p "$PROJECT_DIR"
 
-
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: Manajer-Esport-APK
           path: ${{ env.PROJECT_DIR }}/app/build/outputs/apk/debug/app-debug.apk
+
